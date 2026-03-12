@@ -6,17 +6,53 @@ const MONTHS = ["January","February","March","April","May","June","July","August
 function getDaysInMonth(year, month) {
   return new Date(year, month + 1, 0).getDate();
 }
-function getFirstDayOfMonth(year, month) {
-  return new Date(year, month, 1).getDay();
+function getDayOfWeek(year, month, day) {
+  return new Date(year, month, day).getDay();
 }
 
-function CalendarModal({ employee, onClose, onToggle, absences }) {
+function StatCard({ label, value, color }) {
+  return (
+    <div style={{ background: "#fff", borderRadius: 8, border: "1px solid #e0e0e0", padding: "16px 20px", flex: 1 }}>
+      <div style={{ fontSize: 12, color: "#5f6368", marginBottom: 6 }}>{label}</div>
+      <div style={{ fontSize: 28, fontWeight: 700, color }}>{value}</div>
+    </div>
+  );
+}
+
+const thStyle = {
+  padding: "8px 4px",
+  borderBottom: "2px solid #e0e0e0",
+  borderRight: "1px solid #e0e0e0",
+  fontWeight: 600,
+  fontSize: 11,
+  textAlign: "center",
+  userSelect: "none",
+};
+
+const tdStyle = {
+  padding: "0",
+  borderBottom: "1px solid #e0e0e0",
+  borderRight: "1px solid #e0e0e0",
+  fontSize: 13,
+};
+
+export default function AttendanceTracker() {
   const today = new Date();
+  const [employees, setEmployees] = useState([
+    { id: 1, name: "Sarah Johnson", absences: [] },
+    { id: 2, name: "Marcus Rivera", absences: [] },
+    { id: 3, name: "Taylor Kim", absences: [] },
+  ]);
+  const [newName, setNewName] = useState("");
+  const [nextId, setNextId] = useState(4);
   const [viewYear, setViewYear] = useState(today.getFullYear());
   const [viewMonth, setViewMonth] = useState(today.getMonth());
+  const [search, setSearch] = useState("");
+  const [hovered, setHovered] = useState(null); // "empId-day"
 
   const daysInMonth = getDaysInMonth(viewYear, viewMonth);
-  const firstDay = getFirstDayOfMonth(viewYear, viewMonth);
+  const days = Array.from({ length: daysInMonth }, (_, i) => i + 1);
+  const monthPrefix = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}`;
 
   const prevMonth = () => {
     if (viewMonth === 0) { setViewMonth(11); setViewYear(y => y - 1); }
@@ -26,80 +62,6 @@ function CalendarModal({ employee, onClose, onToggle, absences }) {
     if (viewMonth === 11) { setViewMonth(0); setViewYear(y => y + 1); }
     else setViewMonth(m => m + 1);
   };
-
-  const cells = [];
-  for (let i = 0; i < firstDay; i++) cells.push(null);
-  for (let d = 1; d <= daysInMonth; d++) cells.push(d);
-
-  return (
-    <div style={{
-      position:"fixed", inset:0, background:"rgba(10,10,10,0.75)", zIndex:1000,
-      display:"flex", alignItems:"center", justifyContent:"center",
-      backdropFilter:"blur(4px)"
-    }} onClick={onClose}>
-      <div onClick={e => e.stopPropagation()} style={{
-        background:"#1a1a2e", border:"2px solid #e63946", borderRadius:12,
-        padding:"28px 32px", width:360, boxShadow:"0 20px 60px rgba(0,0,0,0.6)"
-      }}>
-        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:20 }}>
-          <div>
-            <div style={{ color:"#e63946", fontSize:11, fontFamily:"'Courier New',monospace", letterSpacing:3, textTransform:"uppercase" }}>Logging Absences</div>
-            <div style={{ color:"#fff", fontSize:18, fontWeight:700, fontFamily:"Georgia, serif" }}>{employee.name}</div>
-          </div>
-          <button onClick={onClose} style={{ background:"none", border:"none", color:"#888", fontSize:22, cursor:"pointer", lineHeight:1 }}>×</button>
-        </div>
-
-        <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:16 }}>
-          <button onClick={prevMonth} style={{ background:"none", border:"1px solid #333", color:"#ccc", borderRadius:6, padding:"4px 12px", cursor:"pointer", fontSize:16 }}>‹</button>
-          <span style={{ color:"#fff", fontFamily:"Georgia, serif", fontWeight:600 }}>{MONTHS[viewMonth]} {viewYear}</span>
-          <button onClick={nextMonth} style={{ background:"none", border:"1px solid #333", color:"#ccc", borderRadius:6, padding:"4px 12px", cursor:"pointer", fontSize:16 }}>›</button>
-        </div>
-
-        <div style={{ display:"grid", gridTemplateColumns:"repeat(7,1fr)", gap:4, marginBottom:8 }}>
-          {DAYS_OF_WEEK.map(d => (
-            <div key={d} style={{ textAlign:"center", color:"#666", fontSize:10, fontFamily:"'Courier New',monospace", letterSpacing:1 }}>{d}</div>
-          ))}
-        </div>
-
-        <div style={{ display:"grid", gridTemplateColumns:"repeat(7,1fr)", gap:4 }}>
-          {cells.map((day, idx) => {
-            if (!day) return <div key={`e-${idx}`} />;
-            const key = `${viewYear}-${String(viewMonth+1).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
-            const isAbsent = absences.includes(key);
-            const isToday = day === today.getDate() && viewMonth === today.getMonth() && viewYear === today.getFullYear();
-            return (
-              <button key={key} onClick={() => onToggle(employee.id, key)} style={{
-                background: isAbsent ? "#e63946" : isToday ? "#2a2a4a" : "#111",
-                border: isToday ? "1px solid #4a9eff" : isAbsent ? "1px solid #ff6b7a" : "1px solid #222",
-                borderRadius:6, color: isAbsent ? "#fff" : "#aaa",
-                fontSize:12, fontWeight: isAbsent ? 700 : 400,
-                padding:"6px 0", cursor:"pointer", transition:"all 0.15s",
-                fontFamily:"'Courier New',monospace"
-              }}>{day}</button>
-            );
-          })}
-        </div>
-
-        <div style={{ marginTop:20, padding:"12px 16px", background:"#111", borderRadius:8, display:"flex", justifyContent:"space-between", alignItems:"center" }}>
-          <span style={{ color:"#888", fontSize:12, fontFamily:"'Courier New',monospace" }}>TOTAL ABSENCES</span>
-          <span style={{ color:"#e63946", fontSize:24, fontWeight:700, fontFamily:"Georgia, serif" }}>{employee.absences.length}</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export default function AttendanceTracker() {
-  const [employees, setEmployees] = useState([
-    { id: 1, name: "Sarah Johnson", absences: [] },
-    { id: 2, name: "Marcus Rivera", absences: [] },
-    { id: 3, name: "Taylor Kim", absences: [] },
-  ]);
-  const [newName, setNewName] = useState("");
-  const [selected, setSelected] = useState(null);
-  const [search, setSearch] = useState("");
-  const [sortBy, setSortBy] = useState("name"); // name | absences
-  const [nextId, setNextId] = useState(4);
 
   const addEmployee = () => {
     const trimmed = newName.trim();
@@ -111,200 +73,367 @@ export default function AttendanceTracker() {
 
   const removeEmployee = (id) => {
     setEmployees(prev => prev.filter(e => e.id !== id));
-    if (selected?.id === id) setSelected(null);
   };
 
   const toggleAbsence = (empId, dateKey) => {
     setEmployees(prev => prev.map(e => {
       if (e.id !== empId) return e;
       const has = e.absences.includes(dateKey);
-      const updated = { ...e, absences: has ? e.absences.filter(d => d !== dateKey) : [...e.absences, dateKey].sort() };
-      if (selected?.id === empId) setSelected(updated);
-      return updated;
+      return { ...e, absences: has ? e.absences.filter(d => d !== dateKey) : [...e.absences, dateKey].sort() };
     }));
   };
 
   const filtered = useMemo(() => {
-    let list = employees.filter(e => e.name.toLowerCase().includes(search.toLowerCase()));
-    if (sortBy === "absences") list = [...list].sort((a,b) => b.absences.length - a.absences.length);
-    else list = [...list].sort((a,b) => a.name.localeCompare(b.name));
-    return list;
-  }, [employees, search, sortBy]);
-
-  const selectedEmployee = selected ? employees.find(e => e.id === selected.id) : null;
+    return employees.filter(e => e.name.toLowerCase().includes(search.toLowerCase()));
+  }, [employees, search]);
 
   const totalAbsences = employees.reduce((sum, e) => sum + e.absences.length, 0);
-  const mostAbsent = employees.reduce((max, e) => e.absences.length > (max?.absences.length ?? -1) ? e : max, null);
+  const thisMonthAbsences = employees.reduce((sum, e) =>
+    sum + e.absences.filter(d => d.startsWith(monthPrefix)).length, 0);
 
   return (
-    <div style={{
-      minHeight:"100vh", background:"#0d0d1a",
-      fontFamily:"Georgia, serif", padding:"40px 24px",
-      backgroundImage:"radial-gradient(ellipse at 20% 20%, rgba(230,57,70,0.06) 0%, transparent 60%), radial-gradient(ellipse at 80% 80%, rgba(74,158,255,0.04) 0%, transparent 60%)"
-    }}>
-      <div style={{ maxWidth:720, margin:"0 auto" }}>
+    <div style={{ minHeight: "100vh", background: "#f1f3f4", fontFamily: "'Google Sans', Arial, sans-serif" }}>
 
-        {/* Header */}
-        <div style={{ marginBottom:40 }}>
-          <div style={{ color:"#e63946", fontSize:11, fontFamily:"'Courier New',monospace", letterSpacing:4, textTransform:"uppercase", marginBottom:8 }}>
-            Employee Management
-          </div>
-          <h1 style={{ color:"#fff", fontSize:36, fontWeight:700, margin:0, letterSpacing:-1 }}>
-            Attendance Tracker
-          </h1>
-          <div style={{ height:3, width:60, background:"#e63946", marginTop:12, borderRadius:2 }} />
+      {/* Top bar */}
+      <div style={{
+        background: "#fff", borderBottom: "1px solid #e0e0e0",
+        padding: "0 24px", display: "flex", alignItems: "center", gap: 16, height: 64
+      }}>
+        <div style={{
+          width: 36, height: 36, background: "#1a73e8", borderRadius: 8,
+          display: "flex", alignItems: "center", justifyContent: "center",
+          fontSize: 18, color: "#fff", fontWeight: 700, flexShrink: 0
+        }}>A</div>
+        <div>
+          <div style={{ fontSize: 17, fontWeight: 600, color: "#202124", lineHeight: 1.2 }}>RW Insurance</div>
+          <div style={{ fontSize: 12, color: "#5f6368" }}>Employee Attendance Tracker</div>
         </div>
-
-        {/* Stats Bar */}
-        <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:16, marginBottom:36 }}>
-          {[
-            { label:"Total Employees", value: employees.length, color:"#4a9eff" },
-            { label:"Total Absences", value: totalAbsences, color:"#e63946" },
-            { label:"Most Absent", value: mostAbsent?.absences.length > 0 ? `${mostAbsent.name.split(" ")[0]} (${mostAbsent.absences.length})` : "—", color:"#f4a261", small: true },
-          ].map(s => (
-            <div key={s.label} style={{ background:"#13131f", border:"1px solid #1e1e30", borderRadius:10, padding:"16px 20px" }}>
-              <div style={{ color:"#555", fontSize:10, fontFamily:"'Courier New',monospace", letterSpacing:2, textTransform:"uppercase", marginBottom:6 }}>{s.label}</div>
-              <div style={{ color:s.color, fontSize:s.small?14:28, fontWeight:700, lineHeight:1 }}>{s.value}</div>
-            </div>
-          ))}
-        </div>
-
-        {/* Add Employee */}
-        <div style={{ background:"#13131f", border:"1px solid #1e1e30", borderRadius:12, padding:"20px 24px", marginBottom:28 }}>
-          <div style={{ color:"#888", fontSize:11, fontFamily:"'Courier New',monospace", letterSpacing:3, textTransform:"uppercase", marginBottom:14 }}>Add Employee</div>
-          <div style={{ display:"flex", gap:12 }}>
-            <input
-              value={newName}
-              onChange={e => setNewName(e.target.value)}
-              onKeyDown={e => e.key === "Enter" && addEmployee()}
-              placeholder="Full name..."
-              style={{
-                flex:1, background:"#0d0d1a", border:"1px solid #2a2a40", borderRadius:8,
-                color:"#fff", padding:"11px 16px", fontSize:14, fontFamily:"Georgia, serif",
-                outline:"none"
-              }}
-            />
-            <button onClick={addEmployee} style={{
-              background:"#e63946", border:"none", borderRadius:8, color:"#fff",
-              padding:"11px 24px", fontSize:13, fontWeight:700, cursor:"pointer",
-              fontFamily:"'Courier New',monospace", letterSpacing:1, textTransform:"uppercase",
-              transition:"background 0.15s"
-            }}>+ Add</button>
-          </div>
-        </div>
-
-        {/* Search + Sort */}
-        <div style={{ display:"flex", gap:12, marginBottom:20 }}>
+        <div style={{ flex: 1 }} />
+        <div style={{
+          background: "#f1f3f4", borderRadius: 24, padding: "8px 16px",
+          display: "flex", alignItems: "center", gap: 8, border: "1px solid #e0e0e0"
+        }}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5f6368" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           <input
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Search employees..."
-            style={{
-              flex:1, background:"#13131f", border:"1px solid #1e1e30", borderRadius:8,
-              color:"#ccc", padding:"9px 14px", fontSize:13, fontFamily:"Georgia, serif", outline:"none"
-            }}
+            style={{ background: "none", border: "none", outline: "none", fontSize: 14, color: "#202124", width: 180 }}
           />
-          <div style={{ display:"flex", gap:0, border:"1px solid #1e1e30", borderRadius:8, overflow:"hidden" }}>
-            {[["name","A–Z"],["absences","Most Absent"]].map(([val,label]) => (
-              <button key={val} onClick={() => setSortBy(val)} style={{
-                background: sortBy===val ? "#e63946" : "#13131f",
-                border:"none", color: sortBy===val ? "#fff" : "#666",
-                padding:"9px 16px", fontSize:11, fontFamily:"'Courier New',monospace",
-                letterSpacing:1, textTransform:"uppercase", cursor:"pointer"
-              }}>{label}</button>
-            ))}
-          </div>
-        </div>
-
-        {/* Employee List */}
-        <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
-          {filtered.length === 0 && (
-            <div style={{ textAlign:"center", color:"#444", padding:40, fontFamily:"'Courier New',monospace", fontSize:13 }}>
-              No employees found.
-            </div>
-          )}
-          {filtered.map(emp => {
-            const recent = [...emp.absences].sort().slice(-3).reverse();
-            const pct = Math.min(emp.absences.length / 20, 1);
-            const barColor = emp.absences.length >= 10 ? "#e63946" : emp.absences.length >= 5 ? "#f4a261" : "#4a9eff";
-            return (
-              <div key={emp.id} style={{
-                background:"#13131f", border:"1px solid #1e1e30", borderRadius:12,
-                padding:"16px 20px", display:"flex", alignItems:"center", gap:16,
-                transition:"border-color 0.2s", cursor:"pointer"
-              }}
-                onMouseEnter={e => e.currentTarget.style.borderColor="#333"}
-                onMouseLeave={e => e.currentTarget.style.borderColor="#1e1e30"}
-              >
-                {/* Avatar */}
-                <div style={{
-                  width:42, height:42, borderRadius:"50%", flexShrink:0,
-                  background:`linear-gradient(135deg, #1e1e30, #2a2a50)`,
-                  border:`2px solid ${barColor}`,
-                  display:"flex", alignItems:"center", justifyContent:"center",
-                  color:barColor, fontWeight:700, fontSize:15, fontFamily:"Georgia, serif"
-                }}>
-                  {emp.name.split(" ").map(n=>n[0]).join("").slice(0,2).toUpperCase()}
-                </div>
-
-                {/* Info */}
-                <div style={{ flex:1, minWidth:0 }}>
-                  <div style={{ color:"#fff", fontSize:15, fontWeight:600, marginBottom:4 }}>{emp.name}</div>
-                  <div style={{ display:"flex", alignItems:"center", gap:8 }}>
-                    <div style={{ flex:1, height:4, background:"#1e1e30", borderRadius:2, overflow:"hidden" }}>
-                      <div style={{ height:"100%", width:`${pct*100}%`, background:barColor, borderRadius:2, transition:"width 0.3s" }} />
-                    </div>
-                    <span style={{ color:"#555", fontSize:10, fontFamily:"'Courier New',monospace", whiteSpace:"nowrap" }}>
-                      {recent.length > 0 ? `Last: ${recent[0]}` : "No absences"}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Tally */}
-                <div style={{ textAlign:"center", minWidth:48 }}>
-                  <div style={{ color:barColor, fontSize:26, fontWeight:700, lineHeight:1 }}>{emp.absences.length}</div>
-                  <div style={{ color:"#444", fontSize:9, fontFamily:"'Courier New',monospace", letterSpacing:1 }}>DAYS</div>
-                </div>
-
-                {/* Log Button */}
-                <button onClick={() => setSelected(emp)} style={{
-                  background:"none", border:"1px solid #2a2a40", borderRadius:8,
-                  color:"#888", padding:"8px 14px", fontSize:11, cursor:"pointer",
-                  fontFamily:"'Courier New',monospace", letterSpacing:1, textTransform:"uppercase",
-                  transition:"all 0.15s", whiteSpace:"nowrap"
-                }}
-                  onMouseEnter={e => { e.currentTarget.style.borderColor="#e63946"; e.currentTarget.style.color="#e63946"; }}
-                  onMouseLeave={e => { e.currentTarget.style.borderColor="#2a2a40"; e.currentTarget.style.color="#888"; }}
-                >Log Day</button>
-
-                {/* Remove */}
-                <button onClick={() => removeEmployee(emp.id)} style={{
-                  background:"none", border:"none", color:"#333", fontSize:18,
-                  cursor:"pointer", padding:"4px", lineHeight:1,
-                  transition:"color 0.15s"
-                }}
-                  onMouseEnter={e => e.currentTarget.style.color="#e63946"}
-                  onMouseLeave={e => e.currentTarget.style.color="#333"}
-                >×</button>
-              </div>
-            );
-          })}
-        </div>
-
-        <div style={{ marginTop:40, textAlign:"center", color:"#2a2a40", fontSize:11, fontFamily:"'Courier New',monospace", letterSpacing:2 }}>
-          ATTENDANCE TRACKER — {new Date().getFullYear()}
         </div>
       </div>
 
-      {/* Calendar Modal */}
-      {selectedEmployee && (
-        <CalendarModal
-          employee={selectedEmployee}
-          absences={selectedEmployee.absences}
-          onClose={() => setSelected(null)}
-          onToggle={toggleAbsence}
-        />
-      )}
+      <div style={{ padding: "24px 24px 40px" }}>
+
+        {/* Stat cards */}
+        <div style={{ display: "flex", gap: 16, marginBottom: 24 }}>
+          <StatCard label="Total Employees" value={employees.length} color="#1a73e8" />
+          <StatCard label="All-Time Absences" value={totalAbsences} color="#ea4335" />
+          <StatCard label={`${MONTHS[viewMonth]} Absences`} value={thisMonthAbsences} color="#f9ab00" />
+          <StatCard
+            label="Avg Absences / Employee"
+            value={employees.length > 0 ? (totalAbsences / employees.length).toFixed(1) : "0"}
+            color="#34a853"
+          />
+        </div>
+
+        {/* Add employee row */}
+        <div style={{
+          background: "#fff", borderRadius: 8, border: "1px solid #e0e0e0",
+          padding: "14px 20px", marginBottom: 20,
+          display: "flex", gap: 12, alignItems: "center"
+        }}>
+          <span style={{ fontSize: 13, color: "#5f6368", fontWeight: 500, whiteSpace: "nowrap" }}>Add Employee</span>
+          <input
+            value={newName}
+            onChange={e => setNewName(e.target.value)}
+            onKeyDown={e => e.key === "Enter" && addEmployee()}
+            placeholder="Enter full name..."
+            style={{
+              flex: 1, border: "1px solid #dadce0", borderRadius: 6,
+              padding: "8px 12px", fontSize: 14, outline: "none", color: "#202124"
+            }}
+          />
+          <button
+            onClick={addEmployee}
+            style={{
+              background: "#1a73e8", border: "none", borderRadius: 6, color: "#fff",
+              padding: "8px 24px", fontSize: 13, fontWeight: 600, cursor: "pointer",
+              letterSpacing: 0.3
+            }}
+          >+ Add</button>
+        </div>
+
+        {/* Spreadsheet panel */}
+        <div style={{ background: "#fff", borderRadius: 8, border: "1px solid #e0e0e0", overflow: "hidden" }}>
+
+          {/* Month nav */}
+          <div style={{
+            padding: "12px 20px", borderBottom: "1px solid #e0e0e0",
+            display: "flex", alignItems: "center", gap: 12
+          }}>
+            <button onClick={prevMonth} style={{
+              background: "none", border: "1px solid #dadce0", borderRadius: 6,
+              padding: "5px 14px", cursor: "pointer", fontSize: 17, color: "#5f6368", lineHeight: 1
+            }}>‹</button>
+            <span style={{ fontSize: 16, fontWeight: 600, color: "#202124", minWidth: 170, textAlign: "center" }}>
+              {MONTHS[viewMonth]} {viewYear}
+            </span>
+            <button onClick={nextMonth} style={{
+              background: "none", border: "1px solid #dadce0", borderRadius: 6,
+              padding: "5px 14px", cursor: "pointer", fontSize: 17, color: "#5f6368", lineHeight: 1
+            }}>›</button>
+            <div style={{
+              marginLeft: 12, padding: "4px 12px", background: "#f1f3f4", borderRadius: 20,
+              fontSize: 12, color: "#5f6368"
+            }}>
+              Click a cell to mark / unmark an absence
+            </div>
+          </div>
+
+          {/* Scrollable table */}
+          <div style={{ overflowX: "auto" }}>
+            <table style={{
+              borderCollapse: "collapse",
+              width: "100%",
+              minWidth: `${220 + daysInMonth * 38}px`
+            }}>
+              <thead>
+                <tr style={{ background: "#f8f9fa" }}>
+                  {/* Name column header */}
+                  <th style={{
+                    ...thStyle,
+                    width: 220, textAlign: "left",
+                    padding: "10px 16px",
+                    position: "sticky", left: 0,
+                    background: "#f8f9fa", zIndex: 3,
+                    borderRight: "2px solid #e0e0e0",
+                  }}>
+                    EMPLOYEE NAME
+                  </th>
+
+                  {/* Day columns */}
+                  {days.map(day => {
+                    const dow = getDayOfWeek(viewYear, viewMonth, day);
+                    const isWeekend = dow === 0 || dow === 6;
+                    const isToday = day === today.getDate() && viewMonth === today.getMonth() && viewYear === today.getFullYear();
+                    return (
+                      <th key={day} style={{
+                        ...thStyle,
+                        width: 38,
+                        background: isToday ? "#e8f0fe" : isWeekend ? "#f1f3f4" : "#f8f9fa",
+                        color: isToday ? "#1a73e8" : isWeekend ? "#9aa0a6" : "#5f6368",
+                        borderBottom: isToday ? "2px solid #1a73e8" : "2px solid #e0e0e0",
+                        verticalAlign: "bottom",
+                        paddingBottom: 6,
+                      }}>
+                        <div style={{ fontSize: 9, letterSpacing: 0.5, marginBottom: 2 }}>{DAYS_OF_WEEK[dow]}</div>
+                        <div style={{ fontSize: 13, fontWeight: isToday ? 700 : 500 }}>{day}</div>
+                      </th>
+                    );
+                  })}
+
+                  {/* Total column */}
+                  <th style={{
+                    ...thStyle,
+                    width: 64,
+                    background: "#f8f9fa",
+                    color: "#5f6368",
+                    borderLeft: "2px solid #e0e0e0",
+                  }}>
+                    TOTAL
+                  </th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {filtered.length === 0 ? (
+                  <tr>
+                    <td colSpan={daysInMonth + 2} style={{ textAlign: "center", padding: 40, color: "#9aa0a6", fontSize: 14 }}>
+                      No employees found.
+                    </td>
+                  </tr>
+                ) : filtered.map((emp, rowIdx) => {
+                  const rowBg = rowIdx % 2 === 0 ? "#fff" : "#fafafa";
+                  const monthCount = emp.absences.filter(d => d.startsWith(monthPrefix)).length;
+                  return (
+                    <tr key={emp.id}>
+                      {/* Name cell */}
+                      <td style={{
+                        ...tdStyle,
+                        position: "sticky", left: 0,
+                        background: rowBg, zIndex: 1,
+                        borderRight: "2px solid #e0e0e0",
+                        padding: "0 12px 0 16px",
+                        height: 40,
+                      }}>
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                            <div style={{
+                              width: 28, height: 28, borderRadius: "50%",
+                              background: "#e8f0fe", flexShrink: 0,
+                              display: "flex", alignItems: "center", justifyContent: "center",
+                              fontSize: 10, fontWeight: 700, color: "#1a73e8"
+                            }}>
+                              {emp.name.split(" ").map(n => n[0]).join("").slice(0, 2).toUpperCase()}
+                            </div>
+                            <span style={{ fontSize: 13, fontWeight: 500, color: "#202124", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: 140 }}>
+                              {emp.name}
+                            </span>
+                          </div>
+                          <button
+                            onClick={() => removeEmployee(emp.id)}
+                            title="Remove employee"
+                            style={{
+                              background: "none", border: "none", cursor: "pointer",
+                              color: "#dadce0", fontSize: 18, padding: "2px 4px",
+                              lineHeight: 1, flexShrink: 0
+                            }}
+                            onMouseEnter={e => e.currentTarget.style.color = "#ea4335"}
+                            onMouseLeave={e => e.currentTarget.style.color = "#dadce0"}
+                          >×</button>
+                        </div>
+                      </td>
+
+                      {/* Day cells */}
+                      {days.map(day => {
+                        const dow = getDayOfWeek(viewYear, viewMonth, day);
+                        const isWeekend = dow === 0 || dow === 6;
+                        const dateKey = `${monthPrefix}-${String(day).padStart(2, "0")}`;
+                        const isAbsent = emp.absences.includes(dateKey);
+                        const isToday = day === today.getDate() && viewMonth === today.getMonth() && viewYear === today.getFullYear();
+                        const cellId = `${emp.id}-${day}`;
+                        const isHovered = hovered === cellId;
+
+                        let bg = "transparent";
+                        if (isAbsent) bg = "#fce8e6";
+                        else if (isToday) bg = "#e8f0fe";
+                        else if (isWeekend) bg = "#f8f9fa";
+                        if (isHovered && !isAbsent) bg = "#f1f3f4";
+
+                        return (
+                          <td
+                            key={day}
+                            onClick={() => toggleAbsence(emp.id, dateKey)}
+                            onMouseEnter={() => setHovered(cellId)}
+                            onMouseLeave={() => setHovered(null)}
+                            title={isAbsent ? `${emp.name} absent on ${dateKey}` : `Mark ${emp.name} absent on ${dateKey}`}
+                            style={{
+                              ...tdStyle,
+                              background: bg,
+                              textAlign: "center",
+                              cursor: "pointer",
+                              width: 38,
+                              height: 40,
+                              transition: "background 0.1s",
+                              borderLeft: isToday ? "1px solid #a8c7fa" : undefined,
+                            }}
+                          >
+                            {isAbsent && (
+                              <div style={{
+                                width: 20, height: 20, borderRadius: "50%",
+                                background: "#ea4335", margin: "0 auto",
+                                display: "flex", alignItems: "center", justifyContent: "center"
+                              }}>
+                                <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#fff" }} />
+                              </div>
+                            )}
+                          </td>
+                        );
+                      })}
+
+                      {/* Monthly total */}
+                      <td style={{
+                        ...tdStyle,
+                        textAlign: "center",
+                        fontWeight: 700,
+                        fontSize: 14,
+                        color: monthCount >= 5 ? "#ea4335" : monthCount >= 3 ? "#f9ab00" : monthCount > 0 ? "#202124" : "#dadce0",
+                        background: rowBg,
+                        borderLeft: "2px solid #e0e0e0",
+                        width: 64,
+                      }}>
+                        {monthCount > 0 ? monthCount : "—"}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+
+              {/* Footer: daily totals */}
+              {filtered.length > 0 && (
+                <tfoot>
+                  <tr style={{ background: "#f8f9fa" }}>
+                    <td style={{
+                      ...tdStyle,
+                      position: "sticky", left: 0,
+                      background: "#f8f9fa", zIndex: 1,
+                      padding: "8px 16px",
+                      fontWeight: 700, fontSize: 11,
+                      color: "#5f6368", letterSpacing: 0.5,
+                      borderTop: "2px solid #e0e0e0",
+                      borderRight: "2px solid #e0e0e0",
+                    }}>
+                      DAILY TOTAL
+                    </td>
+                    {days.map(day => {
+                      const dateKey = `${monthPrefix}-${String(day).padStart(2, "0")}`;
+                      const count = filtered.filter(e => e.absences.includes(dateKey)).length;
+                      return (
+                        <td key={day} style={{
+                          ...tdStyle,
+                          textAlign: "center",
+                          fontWeight: 700,
+                          fontSize: 12,
+                          color: count >= 3 ? "#ea4335" : count > 0 ? "#f9ab00" : "#dadce0",
+                          borderTop: "2px solid #e0e0e0",
+                          height: 36,
+                        }}>
+                          {count > 0 ? count : ""}
+                        </td>
+                      );
+                    })}
+                    <td style={{
+                      ...tdStyle,
+                      textAlign: "center",
+                      fontWeight: 700, fontSize: 14,
+                      color: thisMonthAbsences > 0 ? "#ea4335" : "#dadce0",
+                      borderTop: "2px solid #e0e0e0",
+                      borderLeft: "2px solid #e0e0e0",
+                    }}>
+                      {thisMonthAbsences > 0 ? thisMonthAbsences : "—"}
+                    </td>
+                  </tr>
+                </tfoot>
+              )}
+            </table>
+          </div>
+        </div>
+
+        {/* Legend */}
+        <div style={{ marginTop: 14, display: "flex", gap: 24, alignItems: "center" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
+            <div style={{ width: 16, height: 16, background: "#fce8e6", border: "1px solid #f28b82", borderRadius: 3 }} />
+            <span style={{ fontSize: 12, color: "#5f6368" }}>Absent</span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
+            <div style={{ width: 16, height: 16, background: "#e8f0fe", border: "1px solid #a8c7fa", borderRadius: 3 }} />
+            <span style={{ fontSize: 12, color: "#5f6368" }}>Today</span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
+            <div style={{ width: 16, height: 16, background: "#f8f9fa", border: "1px solid #e0e0e0", borderRadius: 3 }} />
+            <span style={{ fontSize: 12, color: "#5f6368" }}>Weekend</span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
+            <div style={{ width: 14, height: 14, borderRadius: "50%", background: "#f9ab00" }} />
+            <span style={{ fontSize: 12, color: "#5f6368" }}>3–4 absences (warning)</span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
+            <div style={{ width: 14, height: 14, borderRadius: "50%", background: "#ea4335" }} />
+            <span style={{ fontSize: 12, color: "#5f6368" }}>5+ absences (critical)</span>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
